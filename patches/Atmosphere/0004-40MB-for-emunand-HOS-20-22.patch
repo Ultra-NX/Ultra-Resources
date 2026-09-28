@@ -1,0 +1,45 @@
+From 31f5fd675fba6bd9e93d46ab9bc52d52bf96100f Mon Sep 17 00:00:00 2001
+From: redraz <redrazlive@gmail.com>
+Date: Mon, 28 Sep 2026 06:13:01 +0300
+Subject: [PATCH] 40MB for emunand (HOS 20-22)
+
+---
+ .../board/nintendo/nx/kern_k_system_control.cpp   | 15 +++++++++++++++
+ 1 file changed, 15 insertions(+)
+
+diff --git a/libraries/libmesosphere/source/board/nintendo/nx/kern_k_system_control.cpp b/libraries/libmesosphere/source/board/nintendo/nx/kern_k_system_control.cpp
+index de463ce6b..8b26e7cd7 100644
+--- a/libraries/libmesosphere/source/board/nintendo/nx/kern_k_system_control.cpp
++++ b/libraries/libmesosphere/source/board/nintendo/nx/kern_k_system_control.cpp
+@@ -92,6 +92,12 @@ namespace ams::kern::board::nintendo::nx {
+             return (table[(offset / sizeof(u32)) / BITSIZEOF(u8)] & (1u << ((offset / sizeof(u32)) % BITSIZEOF(u8)))) != 0;
+         }
+ 
++        ALWAYS_INLINE bool IsEmummcActiveForInit() {
++            u64 value = 0;
++            smc::init::GetConfig(&value, 1, smc::ConfigItem::ExosphereEmummcType);
++            return value != 0; // 0 = no emummc, 1 = partition, 2 = files
++        }
++
+         /* TODO: Generate this from a list of register names (see similar logic in exosphere)? */
+         constexpr inline const u8 McKernelRegisterWhitelist[(PageSize / sizeof(u32)) / BITSIZEOF(u8)] = {
+             0x9F, 0x31, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00,
+@@ -359,6 +365,15 @@ namespace ams::kern::board::nintendo::nx {
+         /* Thus, we have to reduce our extra system memory size by 26 MB to compensate. */
+         /* NOTE: On 23.0.0+ we are patching memory allocation for each browser applet since there are only 3 of them now. */
+         /* Given that the root "Reserved" region is 0x43E000 bytes and the "ReservedTbd" subregion is 0x540000 bytes, we can safely reclaim 9MB.*/
++
++        if (IsEmummcActiveForInit()) {
++            if (kern::GetTargetFirmware() < ams::TargetFirmware_23_0_0) {
++                constexpr size_t ExtraSystemMemoryForAtmosphere = 40_MB;
++                return base_pool_size - ExtraSystemMemoryForAtmosphere - KTraceBufferSize;
++            }
++            /* Fall through to stock Atmosphere behavior on 23.0.0+. */
++        }
++
+         if (kern::GetTargetFirmware() >= ams::TargetFirmware_23_0_0) {
+             constexpr size_t ExtraSystemMemoryForAtmosphere_23_0_0 = 16_MB;
+             return base_pool_size - ExtraSystemMemoryForAtmosphere_23_0_0 - KTraceBufferSize;
+-- 
+2.52.0.windows.1
+
