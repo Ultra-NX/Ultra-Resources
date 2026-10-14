@@ -1,0 +1,32 @@
+From a33053e62712a99a79e5a383485719b40693fc05 Mon Sep 17 00:00:00 2001
+From: redraz <redrazlive@gmail.com>
+Date: Fri, 9 Oct 2026 14:49:38 +0300
+Subject: [PATCH] Removing the Easter egg
+
+---
+ mc_mitm/source/controllers/switch_controller.cpp | 9 ---------
+ 1 file changed, 9 deletions(-)
+
+diff --git a/mc_mitm/source/controllers/switch_controller.cpp b/mc_mitm/source/controllers/switch_controller.cpp
+index 8605ddf..45f5ce2 100644
+--- a/mc_mitm/source/controllers/switch_controller.cpp
++++ b/mc_mitm/source/controllers/switch_controller.cpp
+@@ -304,15 +304,6 @@ namespace ams::controller {
+                 // Todo: replace device info when emulating another device
+                 break;
+ 
+-            case SwitchHidCommandId::SerialFlashRead:
+-                if (report->command_response.serial_flash_read.address == 0x6050) {
+-                    if (ams::mitm::GetSystemLanguage() == 10) {
+-                        u8 data[] = { 0xFF, 0xD7, 0x00, 0x00, 0x57, 0xB7, 0x00, 0x57, 0xB7, 0x00, 0x57, 0xB7 };
+-                        std::memcpy(report->command_response.serial_flash_read.data, data, sizeof(data));
+-                    }
+-                }
+-                break;
+-
+             default:
+                 break;
+         }
+-- 
+2.52.0.windows.1
+
